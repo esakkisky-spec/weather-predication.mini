@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AntiGravity Weather - Premium Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: #0f172a;
+            overflow-x: hidden;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #60a5fa, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-5px);
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .search-focus:focus-within {
+            border-color: #60a5fa;
+            box-shadow: 0 0 15px rgba(96, 165, 250, 0.3);
+        }
+
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+
+<body class="text-slate-200 min-h-screen p-4 md:p-8">
+    <div class="max-w-6xl mx-auto space-y-8">
+
+        <!-- Header & Search -->
+        <header class="flex flex-col md:flex-row justify-between items-center gap-6">
+            <div>
+                <div class="flex items-center gap-3">
+                    <h1 class="text-4xl font-bold gradient-text">AntiGravity Weather</h1>
+                    <span id="demo-badge"
+                        class="hidden px-3 py-1 bg-amber-500/20 text-amber-500 text-xs font-bold rounded-full border border-amber-500/30 tracking-widest uppercase">Demo
+                        Mode</span>
+                </div>
+                <p id="date-display" class="text-slate-400 mt-1">Thursday, April 9, 2026</p>
+            </div>
+            <div
+                class="relative w-full md:w-96 search-focus transition-all duration-300 rounded-full border border-slate-700 bg-slate-900/50 p-1 flex items-center">
+                <i data-lucide="search" class="ml-4 text-slate-400 w-5 h-5"></i>
+                <input id="city-input" type="text" placeholder="Search city..."
+                    onkeydown="if(event.key==='Enter') searchCity()"
+                    class="bg-transparent border-none outline-none px-4 py-2 w-full text-white placeholder-slate-500">
+                <button onclick="searchCity()"
+                    class="bg-blue-600 hover:bg-blue-500 transition-colors text-white px-6 py-2 rounded-full font-semibold">Go</button>
+            </div>
+        </header>
+
+        <!-- Error Message -->
+        <div id="error-msg"
+            class="hidden glass border-red-500/50 bg-red-500/10 p-4 rounded-2xl flex items-center gap-3 text-red-400">
+            <i data-lucide="alert-circle" class="w-5 h-5"></i>
+            <span id="error-text"></span>
+            <button onclick="clearError()" class="ml-auto hover:text-white">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <!-- Main Dashboard -->
+        <div id="main-dashboard" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+            <!-- Left: Current Weather Card -->
+            <div
+                class="lg:col-span-1 glass rounded-3xl p-8 flex flex-col justify-between items-center text-center space-y-6">
+                <div class="w-full text-left">
+                    <p id="location-name" class="text-2xl font-semibold">New York, NY</p>
+                    <p id="weather-desc" class="text-slate-400 capitalize">Clear Sky</p>
+                </div>
+                
+                <div id="timeline-buttons" class="w-full flex gap-2 overflow-x-auto py-2 scrollbar-hide"></div>
+
+                <div class="relative py-4">
+                    <h2 id="temp-main" class="text-8xl font-bold tracking-tight">24°</h2>
+                    <span class="absolute top-0 -right-8 text-3xl font-light text-slate-400">°C</span>
+                </div>
+
+                <div class="w-full grid grid-cols-2 gap-4">
+                    <div class="glass card-hover p-4 rounded-2xl">
+                        <i data-lucide="arrow-up" class="w-4 h-4 text-orange-400 mb-2"></i>
+                        <p class="text-xs text-slate-400 uppercase">High</p>
+                        <p id="temp-max" class="text-lg font-semibold">--°</p>
+                    </div>
+                    <div class="glass card-hover p-4 rounded-2xl">
+                        <i data-lucide="arrow-down" class="w-4 h-4 text-blue-400 mb-2"></i>
+                        <p class="text-xs text-slate-400 uppercase">Low</p>
+                        <p id="temp-min" class="text-lg font-semibold">--°</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Content Area -->
+            <div class="lg:col-span-2 space-y-8">
+
+                <!-- Detailed Metrics Grid -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="glass card-hover p-6 rounded-3xl flex flex-col items-center">
+                        <i data-lucide="droplets" class="text-blue-400 mb-4"></i>
+                        <p class="text-xs text-slate-400 mb-1">Humidity</p>
+                        <p id="val-humidity" class="text-xl font-bold">--%</p>
+                    </div>
+                    <div class="glass card-hover p-6 rounded-3xl flex flex-col items-center">
+                        <i data-lucide="wind" class="text-teal-400 mb-4"></i>
+                        <p class="text-xs text-slate-400 mb-1">Wind Speed</p>
+                        <p id="val-wind" class="text-xl font-bold">-- km/h</p>
+                    </div>
+                    <div class="glass card-hover p-6 rounded-3xl flex flex-col items-center">
+                        <i data-lucide="sun" class="text-yellow-400 mb-4"></i>
+                        <p class="text-xs text-slate-400 mb-1">UV Index</p>
+                        <p id="val-uv" class="text-xl font-bold">--</p>
+                    </div>
+                    <div class="glass card-hover p-6 rounded-3xl flex flex-col items-center">
+                        <i data-lucide="eye" class="text-purple-400 mb-4"></i>
+                        <p class="text-xs text-slate-400 mb-1">Visibility</p>
+                        <p id="val-vis" class="text-xl font-bold">-- km</p>
+                    </div>
+                </div>
+
+                <!-- Forecast Chart -->
+                <div class="glass rounded-3xl p-8">
+                    <h3 class="text-lg font-semibold mb-6 flex items-center gap-2">
+                        <i data-lucide="clock" class="w-5 h-5"></i> Hourly Forecast
+                    </h3>
+                    <div class="h-64">
+                        <canvas id="weatherChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Multi-City Section -->
+        <div class="space-y-6">
+            <h3 class="text-2xl font-bold gradient-text flex items-center gap-3">
+                <i data-lucide="globe" class="text-blue-400"></i> Popular Cities Forecast
+            </h3>
+            <div id="multi-city-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Multi-city cards will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = (window.location.protocol === 'file:' || window.location.port !== '8000') ? 'http://127.0.0.1:8000' : '';
+        let weatherChart;
+        let currentTimeline = [];
+        let currentHourly = [];
+
+        function renderChart(index) {
+            if (!currentHourly || currentHourly.length < 24) return;
+
+            const ctx = document.getElementById('weatherChart').getContext('2d');
+            if (weatherChart) weatherChart.destroy();
+            
+            const labels = [];
+            const dataPts = [];
+            
+            let startHour = (index === 2) ? new Date().getHours() : 6;
+            
+            for (let i = 0; i < 12; i++) {
+                let h = (startHour + i) % 24;
+                labels.push(h + ":00");
+                let absoluteHourIndex = (index * 24) + startHour + i;
+                
+                // Cap to array bounds cleanly
+                if (absoluteHourIndex < currentHourly.length) {
+                    dataPts.push(currentHourly[absoluteHourIndex]);
+                }
+            }
+
+            weatherChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Temp (°C)',
+                        data: dataPts,
+                        borderColor: '#3b82f6',
+                        background: 'linear-gradient(180deg, rgba(59, 130, 246, 0.2) 0%, rgba(59, 130, 246, 0) 100%)',
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#3b82f6',
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } },
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+                    }
+                }
+            });
+        }
+
+        function selectTimelineDay(index) {
+            const day = currentTimeline[index];
+            if (!day) return;
+            
+            document.getElementById('temp-main').innerText = Math.round(day.current_temp);
+            document.getElementById('weather-desc').innerText = day.desc;
+            document.getElementById('temp-max').innerText = `${Math.round(day.max)}°`;
+            document.getElementById('temp-min').innerText = `${Math.round(day.min)}°`;
+            
+            const container = document.getElementById('timeline-buttons');
+            Array.from(container.children).forEach((btn, i) => {
+                if(i === index) {
+                    btn.classList.add('bg-blue-600', 'text-white');
+                    btn.classList.remove('bg-slate-800', 'text-slate-400', 'hover:bg-slate-700');
+                } else {
+                    btn.classList.remove('bg-blue-600', 'text-white');
+                    btn.classList.add('bg-slate-800', 'text-slate-400', 'hover:bg-slate-700');
+                }
+            });
+            
+            renderChart(index);
+        }
+
+        async function updateWeather(lat, lon, name) {
+            try {
+                const res = await fetch(`${API_BASE}/api/weather?lat=${lat}&lon=${lon}`);
+                if (!res.ok) throw new Error("Weather data fetch failed");
+                const data = await res.json();
+
+                if (!data || !data.current || !data.daily) {
+                    throw new Error("Invalid weather data structure");
+                }
+                
+                clearError(); // clear any stale errors when loading works
+
+                document.getElementById('location-name').innerText = name;
+                document.getElementById('val-humidity').innerText = `${data.current.humidity}%`;
+                document.getElementById('val-wind').innerText = `${data.current.wind_speed} km/h`;
+                document.getElementById('val-uv').innerText = data.current.uvi;
+                document.getElementById('val-vis').innerText = `${data.current.visibility / 1000} km`;
+
+                if (data.hourly) {
+                    currentHourly = data.hourly;
+                }
+
+                if(data.timeline && data.timeline.length > 0) {
+                    currentTimeline = data.timeline;
+                    const container = document.getElementById('timeline-buttons');
+                    container.innerHTML = '';
+                    data.timeline.forEach((day, index) => {
+                        const btn = document.createElement('button');
+                        btn.innerText = day.label;
+                        btn.onclick = () => selectTimelineDay(index);
+                        btn.className = 'whitespace-nowrap px-3 py-1 rounded-full text-xs font-semibold transition-colors ' + 
+                                      (index === 2 ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700');
+                        container.appendChild(btn);
+                    });
+                    selectTimelineDay(2);
+                } else {
+                    document.getElementById('weather-desc').innerText = data.current.weather[0].description;
+                    document.getElementById('temp-main').innerText = Math.round(data.current.temp);
+                    const today = data.daily[0];
+                    document.getElementById('temp-max').innerText = `${Math.round(today.temp.max)}°`;
+                    document.getElementById('temp-min').innerText = `${Math.round(today.temp.min)}°`;
+                    renderChart(2);
+                }
+
+                lucide.createIcons();
+            } catch (err) {
+                console.error("Failed to fetch weather data", err);
+                showError("Failed to fetch weather data. Please check your API key and connection.");
+            }
+        }
+
+        function showError(msg) {
+            const errDiv = document.getElementById('error-msg');
+            const errText = document.getElementById('error-text');
+            errText.innerText = msg;
+            errDiv.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function clearError() {
+            document.getElementById('error-msg').classList.add('hidden');
+        }
+
+        async function searchCity() {
+            const inputField = document.getElementById('city-input');
+            const city = inputField.value;
+            if (!city) return;
+
+            clearError();
+            try {
+                const res = await fetch(`${API_BASE}/api/geocode?city=${encodeURIComponent(city)}`);
+                if (!res.ok) throw new Error("City not found");
+                const data = await res.json();
+                updateWeather(data.lat, data.lon, data.name);
+                inputField.value = ''; // clear input field after successful search
+            } catch (err) {
+                showError("City not found. Please check the name and try again.");
+            }
+        }
+
+        async function loadMultiCity() {
+            try {
+                const res = await fetch(`${API_BASE}/api/multi-weather`);
+                if (!res.ok) throw new Error("Multi-weather fetch failed");
+                const cities = await res.json();
+
+                if (!Array.isArray(cities)) throw new Error("Invalid multi-weather response");
+
+                const grid = document.getElementById('multi-city-grid');
+                grid.innerHTML = '';
+
+                cities.forEach(city => {
+                    const card = document.createElement('div');
+                    card.className = 'glass card-hover p-6 rounded-3xl cursor-pointer transition-all duration-300';
+                    card.onclick = () => updateWeather(city.lat, city.lon, city.name);
+
+                    card.innerHTML = `
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <h4 class="font-bold text-lg">${city.name}</h4>
+                                <p class="text-xs text-slate-400 capitalize">${city.desc}</p>
+                            </div>
+                            <span class="text-2xl font-bold">${Math.round(city.temp)}°</span>
+                        </div>
+                        <div class="flex items-center text-blue-400 text-sm font-semibold">
+                            View Details <i data-lucide="chevron-right" class="ml-1 w-4 h-4"></i>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+                lucide.createIcons();
+            } catch (err) {
+                console.error("Failed to load multi-city weather", err);
+                showError("Failed to load popular cities. Please check your API key.");
+            }
+        }
+
+        async function checkDemoMode() {
+            // Simplified check: if New York weather returns the mock data temperature 22.5
+            try {
+                const res = await fetch(`${API_BASE}/api/weather?lat=40.7128&lon=-74.0060`);
+                const data = await res.json();
+                if (data.current.temp === 22.5) {
+                    document.getElementById('demo-badge').classList.remove('hidden');
+                }
+            } catch (e) { }
+        }
+
+        // Initialize with default and multi-city
+        updateWeather(40.7128, -74.0060, "New York, NY");
+        loadMultiCity();
+        checkDemoMode();
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>
